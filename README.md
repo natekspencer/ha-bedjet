@@ -41,7 +41,7 @@ This integration is available in the Home Assistant Marketplace.
 3. Select **Install**
 4. Restart Home Assistant if prompted
 
-> ℹ️ On Home Assistant versions before 2026.11, install it through [HACS](https://hacs.xyz/), where it's in the default repository. The badge above only works on 2026.11 or later.
+> ℹ️ Requires Home Assistant 2026.11 or later.
 
 ### Manual
 
