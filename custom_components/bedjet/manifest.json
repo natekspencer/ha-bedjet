@@ -16,6 +16,9 @@
       "connectable": true
     }
   ],
+  "categories": [
+    "climate"
+  ],
   "codeowners": [
     "@natekspencer",
     "@jdaleo23"
