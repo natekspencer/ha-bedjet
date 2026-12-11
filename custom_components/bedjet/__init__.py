@@ -17,7 +17,7 @@ from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
-from .const import DEVICE_TIMEOUT, UPDATE_SECONDS
+from .const import DEVICE_TIMEOUT, SETUP_TIMEOUT, UPDATE_SECONDS
 from .pybedjet import BedJet, PowerLayer, determine_device
 
 PLATFORMS: list[Platform] = [
@@ -54,9 +54,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: BedJetConfigEntry) -> bo
             f"Could not find BedJet device with address {address}"
         )
 
+    # A BedJet no adapter can hear can leave this connect retrying for minutes,
+    # with the entry stuck in "setup in progress"; a missed deadline is a retry.
     try:
-        bedjet = await determine_device(ble_device)
-    except BLEAK_EXCEPTIONS as ex:
+        async with asyncio.timeout(SETUP_TIMEOUT):
+            bedjet = await determine_device(ble_device)
+    except (*BLEAK_EXCEPTIONS, TimeoutError) as ex:
         raise ConfigEntryNotReady(
             f"Could not connect to BedJet device with address {address}"
         ) from ex
@@ -118,34 +121,58 @@ async def async_setup_entry(hass: HomeAssistant, entry: BedJetConfigEntry) -> bo
         update_interval=timedelta(seconds=UPDATE_SECONDS),
     )
 
-    try:
-        await coordinator.async_config_entry_first_refresh()
-    except ConfigEntryNotReady:
-        cancel_first_update()
-        raise
+    async def _async_stop(event: Event) -> None:
+        """Close the connection."""
+        await bedjet.disconnect()
 
+    # Listen for the stop from the start, and let go of the BedJet when setup
+    # fails or a shutdown cuts it short. Disconnecting only once setup finished
+    # left an adapter holding a link the BedJet kept answering on, and a BedJet
+    # holding a link stops advertising, so no later setup could find it.
+    cancel_stop = hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, _async_stop)
     try:
-        async with asyncio.timeout(DEVICE_TIMEOUT):
-            await startup_event.wait()
-    except TimeoutError as ex:
-        raise ConfigEntryNotReady(
-            "Unable to communicate with the device; "
-            f"Try moving the Bluetooth adapter closer to {bedjet.name_and_address}"
-        ) from ex
-    finally:
-        cancel_first_update()
+        try:
+            async with asyncio.timeout(SETUP_TIMEOUT):
+                await coordinator.async_config_entry_first_refresh()
+        except ConfigEntryNotReady:
+            cancel_first_update()
+            raise
+        except TimeoutError as ex:
+            cancel_first_update()
+            raise ConfigEntryNotReady(
+                f"Timed out connecting to {bedjet.name_and_address}"
+            ) from ex
+
+        try:
+            async with asyncio.timeout(DEVICE_TIMEOUT):
+                await startup_event.wait()
+        except TimeoutError as ex:
+            raise ConfigEntryNotReady(
+                "Unable to communicate with the device; "
+                f"Try moving the Bluetooth adapter closer to {bedjet.name_and_address}"
+            ) from ex
+        finally:
+            cancel_first_update()
+    except BaseException:
+        # Once the stop event has fired its listener is spent and removing it
+        # raises, so only a setup failing while Home Assistant runs removes it.
+        if not hass.is_stopping:
+            cancel_stop()
+        try:
+            await bedjet.disconnect()
+        except BLEAK_EXCEPTIONS:
+            _LOGGER.debug(
+                "%s: Failed to disconnect after setup failed",
+                bedjet.name_and_address,
+                exc_info=True,
+            )
+        raise
 
     entry.runtime_data = BedJetData(entry.title, bedjet, coordinator)
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
-    async def _async_stop(event: Event) -> None:
-        """Close the connection."""
-        await bedjet.disconnect()
-
-    entry.async_on_unload(
-        hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, _async_stop)
-    )
+    entry.async_on_unload(cancel_stop)
     return True
 
 
