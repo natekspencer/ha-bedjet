@@ -17,6 +17,7 @@ from .bedjet import (
     BedJetState,
     OperatingMode,
 )
+from .helpers import celsius_to_display_fahrenheit, display_fahrenheit_to_celsius
 from .powerlayer import (
     POWERLAYER_SERVICE_UUID,
     POWERLAYER_UUID,
@@ -37,6 +38,8 @@ __all__ = [
     "PowerLayer",
     "PowerLayerButton",
     "PowerLayerState",
+    "celsius_to_display_fahrenheit",
+    "display_fahrenheit_to_celsius",
 ]
 
 _LOGGER = logging.getLogger(__name__)

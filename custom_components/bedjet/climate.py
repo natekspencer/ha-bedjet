@@ -11,15 +11,26 @@ from homeassistant.components.climate import (
     ClimateEntityFeature,
     HVACMode,
 )
-from homeassistant.const import ATTR_TEMPERATURE, UnitOfTemperature
+from homeassistant.const import (
+    ATTR_TEMPERATURE,
+    PRECISION_HALVES,
+    PRECISION_WHOLE,
+    UnitOfTemperature,
+)
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
-from homeassistant.util.unit_conversion import TemperatureConverter
 
 from . import BedJetConfigEntry
 from .entity import BedJetEntity
-from .pybedjet import BedJet, BedJetButton, BedJetCommand, OperatingMode
+from .pybedjet import (
+    BedJet,
+    BedJetButton,
+    BedJetCommand,
+    OperatingMode,
+    celsius_to_display_fahrenheit,
+    display_fahrenheit_to_celsius,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -94,7 +105,6 @@ class BedJetClimateEntity(BedJetEntity, ClimateEntity):
         | ClimateEntityFeature.TURN_OFF
         | ClimateEntityFeature.TURN_ON
     )
-    _attr_native_temperature_unit = UnitOfTemperature.CELSIUS
 
     def __init__(
         self, coordinator: DataUpdateCoordinator[None], device: BedJet, name: str
@@ -118,11 +128,9 @@ class BedJetClimateEntity(BedJetEntity, ClimateEntity):
         """Handle updating _attr values."""
         device = self._device
         state = device.state
-        self._attr_native_current_temperature = state.current_temperature
+        self._async_update_temperatures()
         self._attr_fan_mode = f"{state.fan_speed}%"
         self._attr_hvac_mode = OPERATING_MODE_MAP[state.operating_mode]
-        self._attr_max_temp = self._displayed_limit(state.maximum_temperature)
-        self._attr_min_temp = self._displayed_limit(state.minimum_temperature)
 
         # DYNAMIC V2 PRESETS: Filter out unsupported items
         base_presets = list(PRESET_MODE_MAP.keys())
@@ -156,26 +164,48 @@ class BedJetClimateEntity(BedJetEntity, ClimateEntity):
                 if name
             ]
         )
-        self._attr_native_target_temperature = state.target_temperature
 
-    def _displayed_limit(self, temperature: float) -> float:
-        """Return a temperature limit matching the whole degree shown in Fahrenheit.
-
-        The frontend rounds limits to whole degrees Fahrenheit, which can land just
-        outside the device range (e.g. 22.5 °C shows as 72 °F, but 72 °F is 22.2 °C)
-        and would then be rejected. The device clamps set temperatures into range.
-        """
-        if (
+    @property
+    def _use_fahrenheit(self) -> bool:
+        """Return True if Home Assistant displays temperatures in Fahrenheit."""
+        return (
             self.coordinator.hass.config.units.temperature_unit
-            != UnitOfTemperature.FAHRENHEIT
-        ):
-            return temperature
-        fahrenheit = TemperatureConverter.convert(
-            temperature, UnitOfTemperature.CELSIUS, UnitOfTemperature.FAHRENHEIT
+            == UnitOfTemperature.FAHRENHEIT
         )
-        return TemperatureConverter.convert(
-            round(fahrenheit), UnitOfTemperature.FAHRENHEIT, UnitOfTemperature.CELSIUS
+
+    @callback
+    def _async_update_temperatures(self) -> None:
+        """Update temperatures, matching the BedJet remote when in Fahrenheit.
+
+        The BedJet works in half degrees Celsius and its remote truncates the
+        Fahrenheit conversion, while Home Assistant would round it. Reporting the
+        remote's whole degrees Fahrenheit natively keeps the two in agreement.
+        """
+        state = self._device.state
+        temperatures = (
+            state.current_temperature,
+            state.target_temperature,
+            state.minimum_temperature,
+            state.maximum_temperature,
         )
+        if self._use_fahrenheit:
+            self._attr_native_temperature_unit = UnitOfTemperature.FAHRENHEIT
+            self._attr_precision = PRECISION_WHOLE
+            self._attr_target_temperature_step = PRECISION_WHOLE
+            temperatures = tuple(
+                celsius_to_display_fahrenheit(temperature)
+                for temperature in temperatures
+            )
+        else:
+            self._attr_native_temperature_unit = UnitOfTemperature.CELSIUS
+            self._attr_precision = PRECISION_HALVES
+            self._attr_target_temperature_step = PRECISION_HALVES
+        (
+            self._attr_native_current_temperature,
+            self._attr_native_target_temperature,
+            self._attr_min_temp,
+            self._attr_max_temp,
+        ) = temperatures
 
     async def async_set_fan_mode(self, fan_mode: str) -> None:
         """Set new target fan mode."""
@@ -232,4 +262,7 @@ class BedJetClimateEntity(BedJetEntity, ClimateEntity):
                 "Please call `climate.set_hvac_mode` first",
                 self.entity_id,
             )
-        await self._device.set_temperature(kwargs.get(ATTR_TEMPERATURE))
+        temperature = kwargs[ATTR_TEMPERATURE]
+        if self.native_temperature_unit == UnitOfTemperature.FAHRENHEIT:
+            temperature = display_fahrenheit_to_celsius(temperature)
+        await self._device.set_temperature(temperature)
