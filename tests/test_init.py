@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from unittest.mock import patch
+import asyncio
+from unittest.mock import AsyncMock, patch
 
 from bleak.exc import BleakError
 
@@ -118,3 +119,70 @@ async def test_setup_retries_when_device_type_unknown(hass: HomeAssistant) -> No
         await hass.async_block_till_done()
 
     assert entry.state is ConfigEntryState.SETUP_RETRY
+
+
+async def _hang(*_: object) -> None:
+    """Never finish, like a connect to a BedJet no adapter can hear."""
+    await asyncio.Event().wait()
+
+
+async def test_setup_retries_when_connect_hangs(hass: HomeAssistant) -> None:
+    """Test a connect that never finishes is cut off and retried."""
+    entry = _config_entry(hass)
+
+    with (
+        patch("custom_components.bedjet.SETUP_TIMEOUT", 0.01),
+        patch(
+            "custom_components.bedjet.bluetooth.async_last_service_info",
+            return_value=service_info(),
+        ),
+        patch("custom_components.bedjet.determine_device", side_effect=_hang),
+    ):
+        await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+
+    assert entry.state is ConfigEntryState.SETUP_RETRY
+
+
+async def test_setup_lets_go_when_first_update_hangs(
+    hass: HomeAssistant, bedjet: BedJet
+) -> None:
+    """Test a first update that never finishes is retried and disconnects."""
+    entry = _config_entry(hass)
+
+    with (
+        patch("custom_components.bedjet.SETUP_TIMEOUT", 0.01),
+        patch.object(bedjet, "update", side_effect=_hang),
+        patch(
+            "custom_components.bedjet.bluetooth.async_last_service_info",
+            return_value=service_info(),
+        ),
+        patch("custom_components.bedjet.determine_device", return_value=bedjet),
+    ):
+        await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+
+    assert entry.state is ConfigEntryState.SETUP_RETRY
+    bedjet.disconnect.assert_awaited()
+
+
+async def test_setup_lets_go_when_device_never_reports(
+    hass: HomeAssistant, bedjet: BedJet
+) -> None:
+    """Test a BedJet that connects but never reports disconnects on retry."""
+    entry = _config_entry(hass)
+
+    with (
+        patch("custom_components.bedjet.DEVICE_TIMEOUT", 0.01),
+        patch.object(bedjet, "update", AsyncMock()),
+        patch(
+            "custom_components.bedjet.bluetooth.async_last_service_info",
+            return_value=service_info(),
+        ),
+        patch("custom_components.bedjet.determine_device", return_value=bedjet),
+    ):
+        await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+
+    assert entry.state is ConfigEntryState.SETUP_RETRY
+    bedjet.disconnect.assert_awaited()
