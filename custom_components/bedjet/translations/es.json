@@ -1,0 +1,139 @@
+{
+  "config": {
+    "abort": {
+      "cannot_connect": "No se ha podido conectar",
+      "no_devices_found": "No se han encontrado dispositivos en la red"
+    },
+    "step": {
+      "bluetooth_confirm": {
+        "description": "¿Quieres configurar {name}?"
+      },
+      "user": {
+        "data": {
+          "address": "BedJet"
+        },
+        "description": "Elige el BedJet que quieres configurar"
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "dual_zone": {
+        "name": "Zona dual"
+      },
+      "units_setup": {
+        "name": "Configuración de unidades"
+      }
+    },
+    "button": {
+      "sync_clock": {
+        "name": "Sincronizar reloj"
+      },
+      "head_up": {
+        "name": "Subir parte superior de la cama"
+      },
+      "head_down": {
+        "name": "Bajar parte superior de la cama"
+      },
+      "foot_up": {
+        "name": "Subir zona de los pies"
+      },
+      "foot_down": {
+        "name": "Bajar zona de los pies"
+      },
+      "flat": {
+        "name": "Posición plana"
+      },
+      "snore": {
+        "name": "Posición antirronquidos"
+      },
+      "zero_g": {
+        "name": "Gravedad cero"
+      },
+      "tv": {
+        "name": "TV"
+      },
+      "head_massage_on": {
+        "name": "Activar masaje de la zona de la cabeza"
+      },
+      "foot_massage_on": {
+        "name": "Activar masaje de la zona de los pies"
+      },
+      "massage_off": {
+        "name": "Desactivar masaje"
+      },
+      "m1": {
+        "name": "M1"
+      },
+      "m2": {
+        "name": "M2"
+      },
+      "m3": {
+        "name": "M3"
+      },
+      "save_m1": {
+        "name": "Guardar M1"
+      },
+      "save_m2": {
+        "name": "Guardar M2"
+      },
+      "save_m3": {
+        "name": "Guardar M3"
+      }
+    },
+    "number": {
+      "runtime_remaining": {
+        "name": "Tiempo de funcionamiento restante"
+      }
+    },
+    "sensor": {
+      "ambient_temperature": {
+        "name": "Temperatura ambiente"
+      },
+      "bio_sequence_step": {
+        "name": "Paso de la secuencia Bio"
+      },
+      "notification": {
+        "name": "Notificación",
+        "state": {
+          "none": "Ninguna",
+          "clean_filter": "Comprueba el filtro de aire del BedJet y límpialo si es necesario",
+          "update_available": "Hay disponible una versión más reciente del firmware",
+          "update_failed": "No se ha podido conectar con el servidor de actualización del firmware",
+          "bio_fail_clock_not_set": "No se puede ejecutar la secuencia especificada porque el reloj no está configurado",
+          "bio_fail_too_long": "No se puede ejecutar la secuencia especificada porque contiene pasos que durarían demasiado a partir de la hora actual"
+        }
+      },
+      "run_end_time": {
+        "name": "Hora de fin del funcionamiento"
+      },
+      "shutdown_reason": {
+        "name": "Motivo del apagado"
+      },
+      "turbo_time": {
+        "name": "Tiempo de turbo"
+      },
+      "update_phase": {
+        "name": "Fase de actualización",
+        "state": {
+          "24": "La prueba de conexión se ha completado correctamente",
+          "26": "No es necesario actualizar el firmware"
+        }
+      },
+      "head_angle": {
+        "name": "Ángulo de la zona de la cabeza"
+      },
+      "foot_angle": {
+        "name": "Ángulo de la zona de los pies"
+      }
+    },
+    "switch": {
+      "enable_led": {
+        "name": "Activar LED"
+      },
+      "mute_beeps": {
+        "name": "Silenciar pitidos"
+      }
+    }
+  }
+}
