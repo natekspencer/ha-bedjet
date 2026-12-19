@@ -1,0 +1,139 @@
+{
+  "config": {
+    "abort": {
+      "cannot_connect": "Ezin izan da konektatu",
+      "no_devices_found": "Ez da gailurik aurkitu sarean"
+    },
+    "step": {
+      "bluetooth_confirm": {
+        "description": "{name} gailua konfiguratu nahi duzu?"
+      },
+      "user": {
+        "data": {
+          "address": "BedJet"
+        },
+        "description": "Aukeratu konfiguratu nahi duzun BedJet gailua"
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "dual_zone": {
+        "name": "Zona bikoitza"
+      },
+      "units_setup": {
+        "name": "Unitateen konfigurazioa"
+      }
+    },
+    "button": {
+      "sync_clock": {
+        "name": "Sinkronizatu erlojua"
+      },
+      "head_up": {
+        "name": "Igo burualdea"
+      },
+      "head_down": {
+        "name": "Jaitsi burualdea"
+      },
+      "foot_up": {
+        "name": "Igo oinaldea"
+      },
+      "foot_down": {
+        "name": "Jaitsi oinaldea"
+      },
+      "flat": {
+        "name": "Posizio laua"
+      },
+      "snore": {
+        "name": "Zurrungen aurkako posizioa"
+      },
+      "zero_g": {
+        "name": "Grabitate zero"
+      },
+      "tv": {
+        "name": "Telebista"
+      },
+      "head_massage_on": {
+        "name": "Piztu burualdeko masajea"
+      },
+      "foot_massage_on": {
+        "name": "Piztu oinaldeko masajea"
+      },
+      "massage_off": {
+        "name": "Itzali masajea"
+      },
+      "m1": {
+        "name": "M1"
+      },
+      "m2": {
+        "name": "M2"
+      },
+      "m3": {
+        "name": "M3"
+      },
+      "save_m1": {
+        "name": "Gorde M1"
+      },
+      "save_m2": {
+        "name": "Gorde M2"
+      },
+      "save_m3": {
+        "name": "Gorde M3"
+      }
+    },
+    "number": {
+      "runtime_remaining": {
+        "name": "Geratzen den funtzionamendu-denbora"
+      }
+    },
+    "sensor": {
+      "ambient_temperature": {
+        "name": "Giro-tenperatura"
+      },
+      "bio_sequence_step": {
+        "name": "Bio sekuentziaren urratsa"
+      },
+      "notification": {
+        "name": "Jakinarazpena",
+        "state": {
+          "none": "Bat ere ez",
+          "clean_filter": "Egiaztatu BedJet gailuaren aire-iragazkia, eta garbitu behar izanez gero",
+          "update_available": "Firmwarearen bertsio berriago bat dago erabilgarri",
+          "update_failed": "Ezin izan da firmwarea eguneratzeko zerbitzarira konektatu",
+          "bio_fail_clock_not_set": "Ezin da zehaztutako sekuentzia exekutatu, erlojua ezarri gabe dagoelako",
+          "bio_fail_too_long": "Ezin da zehaztutako sekuentzia exekutatu, uneko ordutik aurrera luzeegiak izango liratekeen urratsak dituelako"
+        }
+      },
+      "run_end_time": {
+        "name": "Funtzionamenduaren amaiera-ordua"
+      },
+      "shutdown_reason": {
+        "name": "Itzaltzearen arrazoia"
+      },
+      "turbo_time": {
+        "name": "Turbo denbora"
+      },
+      "update_phase": {
+        "name": "Eguneratze-fasea",
+        "state": {
+          "24": "Konexio-proba ondo amaitu da",
+          "26": "Ez da firmwarea eguneratu behar"
+        }
+      },
+      "head_angle": {
+        "name": "Burualdearen angelua"
+      },
+      "foot_angle": {
+        "name": "Oinaldearen angelua"
+      }
+    },
+    "switch": {
+      "enable_led": {
+        "name": "Gaitu LEDa"
+      },
+      "mute_beeps": {
+        "name": "Isilarazi bip-soinuak"
+      }
+    }
+  }
+}
