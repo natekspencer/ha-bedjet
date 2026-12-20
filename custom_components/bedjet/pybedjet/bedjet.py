@@ -598,7 +598,7 @@ class BedJet:
                 await client.write_gatt_char(
                     BEDJET2_COMMAND_UUID,
                     bytearray([0x58, 0x01, 0x0B, 0x9B]),
-                    response=False,
+                    response=True,
                 )
                 await asyncio.sleep(3.0)
             else:
@@ -1026,9 +1026,10 @@ class BedJet:
             total = sum(v2_payload) & 0xFF
             checksum = (0xFF - total) & 0xFF
             v2_payload.append(checksum)
-            # Send V2 Packet
+            # Send V2 Packet. The V2 ignores writes without response, so this
+            # must be a write request even though the characteristic allows both.
             await self._client.write_gatt_char(
-                BEDJET2_COMMAND_UUID, v2_payload, response=False
+                BEDJET2_COMMAND_UUID, v2_payload, response=True
             )
         else:
             # Original V3 Command
