@@ -122,3 +122,14 @@ async def test_set_temperature_celsius(hass: HomeAssistant, bedjet: BedJet) -> N
         )
 
     set_temperature.assert_awaited_once_with(25.5)
+
+
+async def test_v2_set_temperature_does_not_set_mute_bit(bedjet: BedJet) -> None:
+    """Test V2 set_temperature (0x07) does not OR bit 7 when beeps are muted."""
+    bedjet._is_v2 = True
+    bedjet._beeps_muted = True
+
+    with patch.object(bedjet, "_send_command", AsyncMock()) as send_command:
+        await bedjet.set_temperature(35.5)
+
+    send_command.assert_awaited_once_with(bytearray([0x02, 0x07, 71]))

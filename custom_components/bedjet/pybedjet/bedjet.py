@@ -508,12 +508,9 @@ class BedJet:
             )
         if self._is_v2:
             # V2 Protocol: CMD_SET_TEMP (0x02 0x07)
+            # Note: Unlike scene command 0x0E, 0x07 takes a plain half-°C byte
+            # without a mute flag in bit 7.
             temp_byte = round(temperature * 2)
-
-            # Preserve Mute State
-            if self.beeps_muted:
-                temp_byte |= 0x80
-
             await self._send_command(bytearray([0x02, 0x07, temp_byte]))
             return
 
