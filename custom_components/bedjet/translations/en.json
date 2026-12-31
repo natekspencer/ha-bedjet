@@ -21,11 +21,17 @@
       "dual_zone": {
         "name": "Dual zone"
       },
+      "filter_due": {
+        "name": "Filter due"
+      },
       "units_setup": {
         "name": "Units setup"
       }
     },
     "button": {
+      "filter_cleaned": {
+        "name": "Filter cleaned"
+      },
       "sync_clock": {
         "name": "Sync clock"
       },
@@ -82,6 +88,9 @@
       }
     },
     "number": {
+      "filter_interval": {
+        "name": "Filter interval"
+      },
       "runtime_remaining": {
         "name": "Runtime remaining"
       }
@@ -92,6 +101,9 @@
       },
       "bio_sequence_step": {
         "name": "Bio sequence step"
+      },
+      "filter_run_time": {
+        "name": "Filter run time"
       },
       "notification": {
         "name": "Notification",

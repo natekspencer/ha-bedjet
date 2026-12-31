@@ -15,7 +15,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.util.dt import now
 
 from . import BedJetConfigEntry
-from .entity import BedJetEntity
+from .entity import BedJetEntity, BedJetFilterEntity
 from .pybedjet import BedJet, PowerLayer, PowerLayerButton
 
 _LOGGER = logging.getLogger(__name__)
@@ -69,6 +69,14 @@ async def async_setup_entry(
             for description in descriptions
         ]
     )
+    if data.filter:
+        async_add_entities(
+            [
+                BedJetFilterCleanedButton(
+                    data.coordinator, data.device, entry.title, data.filter
+                )
+            ]
+        )
 
 
 class BedJetButtonEntity(BedJetEntity, ButtonEntity):
@@ -91,3 +99,15 @@ class BedJetButtonEntity(BedJetEntity, ButtonEntity):
     async def async_press(self) -> None:
         """Handle the button press."""
         await self.entity_description.press_fn(self._device)
+
+
+class BedJetFilterCleanedButton(BedJetFilterEntity, ButtonEntity):
+    """Representation of the button to press after cleaning the filter."""
+
+    _attr_entity_category = EntityCategory.CONFIG
+    _attr_translation_key = "filter_cleaned"
+
+    async def async_press(self) -> None:
+        """Handle the button press."""
+        await self._filter.async_reset()
+        self.coordinator.async_update_listeners()

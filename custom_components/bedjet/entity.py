@@ -12,6 +12,7 @@ from homeassistant.helpers.update_coordinator import (
     DataUpdateCoordinator,
 )
 
+from .filter import FilterTracker
 from .pybedjet import BedJet, PowerLayer
 
 
@@ -54,3 +55,24 @@ class BedJetEntity(CoordinatorEntity[DataUpdateCoordinator[None]]):
             self._device.register_callback(self._handle_coordinator_update)
         )
         return await super().async_added_to_hass()
+
+
+class BedJetFilterEntity(BedJetEntity):
+    """Representation of a BedJet entity for the filter reminder."""
+
+    def __init__(
+        self,
+        coordinator: DataUpdateCoordinator[None],
+        device: BedJet,
+        name: str,
+        filter_tracker: FilterTracker,
+    ) -> None:
+        """Initialize a BedJet filter entity."""
+        self._filter = filter_tracker
+        self._attr_unique_id = f"{device.address}_{self._attr_translation_key}"
+        super().__init__(coordinator, device, name)
+
+    @property
+    def available(self) -> bool:
+        """Return `True`, since the run time is kept by the integration."""
+        return True
