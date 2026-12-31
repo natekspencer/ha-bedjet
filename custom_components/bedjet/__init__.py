@@ -6,6 +6,7 @@ import asyncio
 from dataclasses import dataclass
 from datetime import timedelta
 import logging
+from typing import Any
 
 from bleak_retry_connector import BLEAK_RETRY_EXCEPTIONS as BLEAK_EXCEPTIONS
 
@@ -18,6 +19,7 @@ from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .const import DEVICE_TIMEOUT, UPDATE_SECONDS
+from .filter import FilterTracker, async_remove_filter_data
 from .pybedjet import BedJet, PowerLayer, determine_device
 
 PLATFORMS: list[Platform] = [
@@ -40,6 +42,7 @@ class BedJetData:
     title: str
     device: BedJet | PowerLayer
     coordinator: DataUpdateCoordinator[None]
+    filter: FilterTracker | None
 
 
 type BedJetConfigEntry = ConfigEntry[BedJetData]
@@ -135,13 +138,30 @@ async def async_setup_entry(hass: HomeAssistant, entry: BedJetConfigEntry) -> bo
     finally:
         cancel_first_update()
 
-    entry.runtime_data = BedJetData(entry.title, bedjet, coordinator)
+    filter_tracker: FilterTracker | None = None
+    if isinstance(bedjet, BedJet) and not bedjet.is_v2:
+        filter_tracker = FilterTracker(hass, entry.entry_id, bedjet)
+        await filter_tracker.async_load()
+
+        @callback
+        def _async_update_filter(*_: Any) -> None:
+            """Count the fan's run time."""
+            if filter_tracker.async_update():
+                entry.async_create_task(hass, filter_tracker.async_save())
+
+        entry.async_on_unload(bedjet.register_callback(_async_update_filter))
+
+    entry.runtime_data = BedJetData(entry.title, bedjet, coordinator, filter_tracker)
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
     async def _async_stop(event: Event) -> None:
-        """Close the connection."""
-        await bedjet.disconnect()
+        """Close the connection and save the filter run time."""
+        try:
+            await bedjet.disconnect()
+        finally:
+            if filter_tracker:
+                await filter_tracker.async_save()
 
     entry.async_on_unload(
         hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, _async_stop)
@@ -161,5 +181,12 @@ async def async_unload_entry(hass: HomeAssistant, entry: BedJetConfigEntry) -> b
                 device.name_and_address,
                 exc_info=True,
             )
+        if entry.runtime_data.filter:
+            await entry.runtime_data.filter.async_save()
         bluetooth.async_rediscover_address(hass, entry.data[CONF_ADDRESS])
     return unload_ok
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: BedJetConfigEntry) -> None:
+    """Remove the saved filter run time with its config entry."""
+    await async_remove_filter_data(hass, entry.entry_id)

@@ -9,6 +9,9 @@
       }
     },
     "button": {
+      "filter_cleaned": {
+        "default": "mdi:air-filter"
+      },
       "head_massage_on": {
         "default": "mdi:vibrate"
       },
@@ -26,6 +29,16 @@
       },
       "save_m3": {
         "default": "mdi:content-save"
+      }
+    },
+    "number": {
+      "filter_interval": {
+        "default": "mdi:air-filter"
+      }
+    },
+    "sensor": {
+      "filter_run_time": {
+        "default": "mdi:air-filter"
       }
     },
     "switch": {

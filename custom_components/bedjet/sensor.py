@@ -18,7 +18,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 
 from . import BedJetConfigEntry
-from .entity import BedJetEntity
+from .entity import BedJetEntity, BedJetFilterEntity
 from .pybedjet import BedJet, PowerLayer
 
 
@@ -128,6 +128,14 @@ async def async_setup_entry(
         if isinstance(data.device, _type)
         for descriptor in descriptors
     )
+    if data.filter:
+        async_add_entities(
+            [
+                BedJetFilterRunTimeSensor(
+                    data.coordinator, data.device, entry.title, data.filter
+                )
+            ]
+        )
 
 
 class BedJetSensorEntity(BedJetEntity, SensorEntity):
@@ -151,3 +159,19 @@ class BedJetSensorEntity(BedJetEntity, SensorEntity):
     def _async_update_attrs(self) -> None:
         """Handle updating _attr values."""
         self._attr_native_value = self.entity_description.value_fn(self._device)
+
+
+class BedJetFilterRunTimeSensor(BedJetFilterEntity, SensorEntity):
+    """Representation of the fan's run time since the filter was last cleaned."""
+
+    _attr_device_class = SensorDeviceClass.DURATION
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_native_unit_of_measurement = UnitOfTime.HOURS
+    _attr_state_class = SensorStateClass.TOTAL_INCREASING
+    _attr_translation_key = "filter_run_time"
+
+    @callback
+    def _async_update_attrs(self) -> None:
+        """Handle updating _attr values."""
+        # Rounded, since the BedJet reports its status several times a second
+        self._attr_native_value = round(self._filter.hours, 1)

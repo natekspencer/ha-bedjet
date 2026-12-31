@@ -17,7 +17,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 
 from . import BedJetConfigEntry
-from .entity import BedJetEntity
+from .entity import BedJetEntity, BedJetFilterEntity
 from .pybedjet import BedJet
 
 
@@ -66,6 +66,14 @@ async def async_setup_entry(
         BedJetBinarySensorEntity(data.coordinator, data.device, entry.title, descriptor)
         for descriptor in SENSORS
     )
+    if data.filter:
+        async_add_entities(
+            [
+                BedJetFilterDueBinarySensor(
+                    data.coordinator, data.device, entry.title, data.filter
+                )
+            ]
+        )
 
 
 class BedJetBinarySensorEntity(BedJetEntity, BinarySensorEntity):
@@ -89,3 +97,16 @@ class BedJetBinarySensorEntity(BedJetEntity, BinarySensorEntity):
     def _async_update_attrs(self) -> None:
         """Handle updating _attr values."""
         self._attr_is_on = self.entity_description.value_fn(self._device)
+
+
+class BedJetFilterDueBinarySensor(BedJetFilterEntity, BinarySensorEntity):
+    """Representation of whether the filter is due for cleaning."""
+
+    _attr_device_class = BinarySensorDeviceClass.PROBLEM
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_translation_key = "filter_due"
+
+    @callback
+    def _async_update_attrs(self) -> None:
+        """Handle updating _attr values."""
+        self._attr_is_on = self._filter.is_due
