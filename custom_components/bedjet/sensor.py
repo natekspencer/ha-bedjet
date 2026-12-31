@@ -20,6 +20,15 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from . import BedJetConfigEntry
 from .entity import BedJetEntity
 from .pybedjet import BedJet, PowerLayer
+from .pybedjet.const import BedJetNotification
+
+
+def _notification_state(device: BedJet) -> str | None:
+    """Return the notification's name, or code_<n> if the code isn't a known one."""
+    notification = device.notification
+    if isinstance(notification, BedJetNotification):
+        return notification.name.lower()
+    return None if notification is None else f"code_{notification}"
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -59,13 +68,7 @@ SENSORS: dict[type[BedJet | PowerLayer], tuple[BedJetSensorEntityDescription, ..
                 "bio_fail_too_long",
             ],
             translation_key="notification",
-            value_fn=(
-                lambda device: (
-                    notification.name.lower()
-                    if (notification := device.notification)
-                    else None
-                )
-            ),
+            value_fn=_notification_state,
         ),
         BedJetSensorEntityDescription(
             key="run_end_time",
@@ -150,4 +153,10 @@ class BedJetSensorEntity(BedJetEntity, SensorEntity):
     @callback
     def _async_update_attrs(self) -> None:
         """Handle updating _attr values."""
-        self._attr_native_value = self.entity_description.value_fn(self._device)
+        value = self.entity_description.value_fn(self._device)
+        if (options := self.entity_description.options) is not None:
+            # An enum sensor rejects a state that isn't one of its options
+            self._attr_options = (
+                options if value is None or value in options else [*options, value]
+            )
+        self._attr_native_value = value
