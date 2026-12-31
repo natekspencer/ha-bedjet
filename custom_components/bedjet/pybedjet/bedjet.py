@@ -103,7 +103,7 @@ class BedJet:
     _connection_test_passed: bool | None = None
     _dual_zone: bool | None = None
     _led_enabled: bool | None = None
-    _notification: BedJetNotification | None = None
+    _notification: BedJetNotification | int | None = None
     _units_setup: bool | None = None
     _update_phase: int | None = None
 
@@ -258,8 +258,8 @@ class BedJet:
         return f"{self.name} ({self.address})"
 
     @property
-    def notification(self) -> BedJetNotification | None:
-        """Return the current notification."""
+    def notification(self) -> BedJetNotification | int | None:
+        """Return the current notification, or its code if it isn't a known one."""
         return self._notification
 
     @property
@@ -952,7 +952,10 @@ class BedJet:
                     self._beeps_muted,
                 ) = [bool(data[7] >> x & 1) for x in range(7, -1, -1)]
                 self._bio_sequence_step = data[8]
-                self._notification = BedJetNotification(data[9])
+                try:
+                    self._notification = BedJetNotification(data[9])
+                except ValueError:
+                    self._notification = data[9]
                 # _ = data[10]  # unknown
 
                 self._fire_callbacks()
